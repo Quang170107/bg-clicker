@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.lnk
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

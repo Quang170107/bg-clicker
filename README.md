@@ -1,0 +1,48 @@
+# BG Clicker
+
+Ứng dụng desktop gọn nhẹ trên **Windows** viết bằng Python thuần (**không dùng thư viện ngoài** — chỉ dùng `tkinter`, `ctypes`, `threading`) để tự động hóa thao tác click chuột nền (*background UI automation*) vào một cửa sổ chỉ định bằng Win32 API mà không chiếm con trỏ chuột vật lý.
+
+## Tính năng chính
+
+- **Click nền qua Win32 API (`user32.dll`, an toàn 64-bit):**
+  - Bật **Per-Monitor V2 DPI awareness** để khớp tọa độ pixel vật lý trên màn hình có scale (125%, 150%, ...).
+  - Xác định đúng `HWND` (bao gồm child window sâu nhất như khung render trình duyệt hoặc giả lập) bằng `GetCursorPos` → `WindowFromPoint` → `ChildWindowFromPointEx` → `ScreenToClient`.
+  - Hỗ trợ đảo nhanh đích gửi **`[Child ⇄]` / `[Root ⇄]`** ngay trên giao diện.
+  - Gửi lệnh click nền bằng `PostMessageW`: `WM_LBUTTONDOWN` (`0x0201`, `wParam = 1`), giữ **15–20 ms**, rồi `WM_LBUTTONUP` (`0x0202`, `wParam = 0`) với `lParam = ((y & 0xFFFF) << 16) | (x & 0xFFFF)`. Luôn đảm bảo gửi `WM_LBUTTONUP` khi dừng giữa chừng để tránh kẹt nút chuột ảo.
+  - Tùy chọn gửi kèm **`WM_MOUSEMOVE` + `WM_SETCURSOR`** (bật sẵn) để giữ trạng thái hover khi di chuột thật ra ngoài cửa sổ mục tiêu, và **`Giả lập Active (WM_ACTIVATE)`** cho các app bỏ qua click lúc mất focus (không nhảy cửa sổ lên trên).
+  - Tạm dùng `winmm.timeBeginPeriod(1)` trong lúc đang chạy để giữ nhịp click chính xác.
+- **Giao diện Dark mode gọn nhẹ:**
+  - Thanh tiêu đề tối (DWM immersive dark mode trên Windows 10/11), tùy chọn **Always on Top**.
+  - Hiển thị tên cửa sổ (`GetWindowTextW`), class name, mã `HWND`, và tọa độ client `(x, y)`.
+  - Tùy chỉnh **Interval (ms)** (mặc định `100`, tối thiểu `20`) và **Random jitter (±ms)** để nhịp click tự nhiên hơn.
+  - Nút **Start / Stop**, nút **Test 1** (gửi thử 1 click), nút **Ghim (3s)** đếm ngược có preview trực tiếp, và bộ đếm lượt click.
+- **Phím tắt toàn cục (có thể đổi trực tiếp trên UI):**
+  - **`F7`** *(mặc định)*: Khóa `HWND` và tọa độ `(x, y)` tại vị trí con trỏ chuột.
+  - **`F8`** *(mặc định)*: Bật / Tắt vòng lặp auto click nền trên thread riêng.
+  - Bắt phím kép đồng thời (`RegisterHotKey` + `GetAsyncKeyState` polling `15 ms` + local Tkinter fallback) có debounce `250 ms` và tự cảnh báo phím Media khi bật `Fn` lock trên laptop.
+- **Xử lý an toàn:**
+  - Tự động dừng và báo trạng thái nếu cửa sổ mục tiêu bị đóng (`IsWindow`).
+  - Phát hiện lỗi chặn quyền **UIPI (`ERROR_ACCESS_DENIED = 5`)** khi mục tiêu chạy quyền Administrator.
+
+## Yêu cầu
+
+- Windows 10 / 11
+- Python 3.10+ (kèm sẵn `tkinter`)
+
+## Cách chạy
+
+1. Bấm đúp **`run.bat`** để chạy không hiện cửa sổ console (dùng `pythonw`).
+   - Hoặc chạy từ terminal:
+     ```bat
+     pythonw bg_clicker.py
+     ```
+2. Di chuột tới vị trí cần click trên cửa sổ mục tiêu rồi nhấn **`F7`** (hoặc bấm nút **`Ghim (3s)`** trên giao diện).
+3. Bấm **`Test 1`** để kiểm tra cửa sổ có nhận click nền khi chuột thật nằm ở ngoài hay không.
+4. Nhấn **`F8`** (hoặc nút **`Start`**) để bật / tắt vòng lặp.
+
+## Lưu ý
+
+- **App chạy quyền Admin:** Chuột phải `run.bat` → **Run as administrator** để tránh Windows UIPI chặn `PostMessageW`.
+- **Không thu nhỏ (Minimize):** Giữ cửa sổ mục tiêu mở ở phía sau cửa sổ bạn đang làm việc thay vì thu nhỏ xuống taskbar.
+- **Laptop có `Fn` lock:** Nếu bấm `F7`/`F8` kích hoạt phím Media, hãy dùng `Fn + F7`/`Fn + F8`, bấm vào ô `F7`/`F8` ở góc dưới để đổi phím, hoặc dùng nút **`Ghim (3s)`**.
+- **Giới hạn của `PostMessageW`:** Một số game/ứng dụng đọc trực tiếp `GetCursorPos()`, Raw Input (`WM_INPUT`) hoặc DirectInput có thể bỏ qua click nền khi con trỏ thật ở ngoài cửa sổ.
