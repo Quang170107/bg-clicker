@@ -1,5 +1,10 @@
 # BG Clicker
 
+[![Latest Release](https://img.shields.io/github/v/release/Quang170107/bg-clicker)](https://github.com/Quang170107/bg-clicker/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform: Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6.svg)](#y%C3%AAu-c%E1%BA%A7u)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#c%C3%A1ch-2--ch%E1%BA%A1y-t%E1%BB%AB-m%C3%A3-ngu%E1%BB%93n-python)
+
 Ứng dụng desktop gọn nhẹ trên **Windows** viết bằng Python thuần (**không dùng thư viện ngoài** — chỉ dùng `tkinter`, `ctypes`, `threading`) để tự động hóa thao tác click chuột nền (*background UI automation*) vào một cửa sổ chỉ định bằng Win32 API mà không chiếm con trỏ chuột vật lý.
 
 ## Tính năng chính
@@ -27,9 +32,18 @@
 ## Yêu cầu
 
 - Windows 10 / 11
-- Python 3.10+ (kèm sẵn `tkinter`)
+- Python 3.10+ (kèm sẵn `tkinter`, chỉ cần khi chạy từ mã nguồn)
 
-## Cách chạy
+## Tải về & Cách chạy
+
+### Cách 1 — Bản đóng gói `.exe` (Khuyên dùng, không cần cài Python)
+
+1. Tải **`BGClicker.exe`** hoặc **`BGClicker-win64-v1.0.0.zip`** từ [GitHub Releases](https://github.com/Quang170107/bg-clicker/releases/latest) và mở trực tiếp.
+2. Di chuột tới vị trí cần click trên cửa sổ mục tiêu rồi nhấn **`F7`** (hoặc bấm nút **`Ghim (3s)`** trên giao diện).
+3. Bấm **`Test 1`** để kiểm tra cửa sổ có nhận click nền khi chuột thật nằm ở ngoài hay không.
+4. Nhấn **`F8`** (hoặc nút **`Start`**) để bật / tắt vòng lặp.
+
+### Cách 2 — Chạy từ mã nguồn Python
 
 1. Bấm đúp **`run.bat`** để chạy không hiện cửa sổ console (dùng `pythonw`).
    - Hoặc chạy từ terminal:
@@ -40,9 +54,21 @@
 3. Bấm **`Test 1`** để kiểm tra cửa sổ có nhận click nền khi chuột thật nằm ở ngoài hay không.
 4. Nhấn **`F8`** (hoặc nút **`Start`**) để bật / tắt vòng lặp.
 
+## Kiểm tra toàn vẹn (SHA-256)
+
+Mỗi bản phát hành trên GitHub Releases đều đi kèm tệp **`SHA256SUMS.txt`** chứa mã băm SHA-256 của các tệp tải về. Bạn có thể đối chiếu trên Windows PowerShell bằng lệnh:
+
+```powershell
+Get-FileHash .\BGClicker.exe -Algorithm SHA256
+```
+
 ## Lưu ý
 
-- **App chạy quyền Admin:** Chuột phải `run.bat` → **Run as administrator** để tránh Windows UIPI chặn `PostMessageW`.
+- **App chạy quyền Admin:** Chuột phải `BGClicker.exe` hoặc `run.bat` → **Run as administrator** để tránh Windows UIPI chặn `PostMessageW`.
 - **Không thu nhỏ (Minimize):** Giữ cửa sổ mục tiêu mở ở phía sau cửa sổ bạn đang làm việc thay vì thu nhỏ xuống taskbar.
 - **Laptop có `Fn` lock:** Nếu bấm `F7`/`F8` kích hoạt phím Media, hãy dùng `Fn + F7`/`Fn + F8`, bấm vào ô `F7`/`F8` ở góc dưới để đổi phím, hoặc dùng nút **`Ghim (3s)`**.
 - **Giới hạn của `PostMessageW`:** Một số game/ứng dụng đọc trực tiếp `GetCursorPos()`, Raw Input (`WM_INPUT`) hoặc DirectInput có thể bỏ qua click nền khi con trỏ thật ở ngoài cửa sổ.
+
+## Giấy phép (License)
+
+Phát hành theo giấy phép [MIT License](LICENSE).

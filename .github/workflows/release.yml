@@ -1,0 +1,97 @@
+name: Release Windows Binary
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Smoke-test source
+        run: |
+          python -m py_compile bg_clicker.py
+          python -c "import bg_clicker; print(bg_clicker.__version__)"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build Windows x64 executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name BGClicker bg_clicker.py
+
+      - name: Package release assets and checksums
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_TAG } else { $env:GITHUB_REF_NAME }
+          if (-not $tag) { throw 'Release tag could not be determined.' }
+
+          New-Item -ItemType Directory -Force -Path release_assets, pkg_bin, pkg_src | Out-Null
+
+          Copy-Item dist/BGClicker.exe release_assets/BGClicker.exe -Force
+
+          Copy-Item dist/BGClicker.exe, README.md, LICENSE pkg_bin/ -Force
+          Compress-Archive -Path pkg_bin/* -DestinationPath "release_assets/BGClicker-win64-$tag.zip" -Force
+
+          Copy-Item bg_clicker.py, run.bat, README.md, LICENSE pkg_src/ -Force
+          Compress-Archive -Path pkg_src/* -DestinationPath "release_assets/BGClicker-source-$tag.zip" -Force
+
+          $files = @(
+            'BGClicker.exe',
+            "BGClicker-win64-$tag.zip",
+            "BGClicker-source-$tag.zip"
+          )
+          $lines = foreach ($name in $files) {
+            $hash = (Get-FileHash -Path "release_assets/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $content = ($lines -join "`n") + "`n"
+          $sumsPath = Join-Path (Resolve-Path release_assets).Path 'SHA256SUMS.txt'
+          [System.IO.File]::WriteAllText($sumsPath, $content, [System.Text.UTF8Encoding]::new($false))
+
+          Get-Content $sumsPath
+
+      - name: Publish assets to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_TAG } else { $env:GITHUB_REF_NAME }
+          $assets = @(
+            'release_assets/BGClicker.exe',
+            "release_assets/BGClicker-win64-$tag.zip",
+            "release_assets/BGClicker-source-$tag.zip",
+            'release_assets/SHA256SUMS.txt'
+          )
+
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+
+          if ($exists) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets --title "BG Clicker $tag" --generate-notes
+          }

@@ -29,6 +29,9 @@ if sys.platform != "win32":
     raise SystemExit("Ứng dụng này chỉ hỗ trợ hệ điều hành Windows.")
 
 
+__version__ = "1.0.0"
+
+
 # ============================================================================
 # Win32 Constants & Bindings (64-bit safe)
 # ============================================================================
@@ -913,7 +916,7 @@ class BGClickerApp:
     # Window & Layout
     # ------------------------------------------------------------------
     def _setup_window(self) -> None:
-        self.root.title("BG Clicker")
+        self.root.title(f"BG Clicker v{__version__}")
         self.root.configure(bg=COLORS["bg"])
         self.root.resizable(False, False)
 
