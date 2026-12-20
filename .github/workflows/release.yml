@@ -29,7 +29,8 @@ jobs:
 
       - name: Smoke-test source
         run: |
-          python -m py_compile bg_clicker.py
+          python -m py_compile bg_clicker.py tests/test_bg_clicker.py
+          python -m unittest discover -s tests -v
           python -c "import bg_clicker; print(bg_clicker.__version__)"
 
       - name: Install PyInstaller
